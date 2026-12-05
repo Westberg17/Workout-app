@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Body } from "./components/Body";
 import { History, LogDetail } from "./components/History";
 import { ProgramEditor } from "./components/ProgramEditor";
 import { Settings } from "./components/Settings";
@@ -7,7 +8,7 @@ import { Workout } from "./components/Workout";
 import { applyLog, findSession, newWorkout, useAppState } from "./store";
 import type { AppState, SessionDef, WorkoutLog } from "./types";
 
-type Tab = "today" | "history" | "program" | "settings";
+type Tab = "today" | "history" | "body" | "program" | "settings";
 
 export default function App() {
   const [state, setState] = useAppState();
@@ -105,6 +106,8 @@ export default function App() {
     body = <Today state={state} onStart={start} onResume={() => setInWorkout(true)} />;
   } else if (tab === "history") {
     body = <History state={state} onOpen={(id) => setOpenLog({ id, fresh: false })} />;
+  } else if (tab === "body") {
+    body = <Body state={state} setState={setState} />;
   } else if (tab === "program") {
     body = <ProgramEditor state={state} setState={setState} />;
   } else {
@@ -114,6 +117,7 @@ export default function App() {
   const tabs: [Tab, string, string][] = [
     ["today", "Idag", "◉"],
     ["history", "Historik", "≡"],
+    ["body", "Kropp", "◐"],
     ["program", "Program", "▦"],
     ["settings", "Inställn.", "⚙"],
   ];

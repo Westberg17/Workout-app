@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod/v4";
 import { fmtNum } from "./progression";
-import { findSession, targetFor } from "./store";
+import { bodyWeeks, findSession, targetFor } from "./store";
 import type { AIAnalysis, AppState, ExerciseLog, WorkoutLog } from "./types";
 
 const AdviceSchema = z.object({
@@ -20,7 +20,10 @@ const AdviceSchema = z.object({
 });
 
 const SYSTEM = `Du är en erfaren styrke- och hypertrofitränare. Du analyserar ett avslutat gympass och justerar nästa pass.
-Mål: hypertrofi, estetisk kropp, god rörlighet och långsiktig hälsa. Klättrar också ~1 gång/vecka.
+Mål: må bra, estetisk och stark kropp, god rörlighet och långsiktig hälsa. Split: Ben, Press, Drag, Överkropp (+ ibland PT-gruppass på onsdagar). Klättrar ~1 gång/vecka (söndagar).
+Deffar långsamt (mål 0,3–0,5 kg/vecka mot 82–83 kg) – att behålla styrkan räknas som ett bra resultat.
+Har ibland axelbesvär och kan få illamående vid mycket hårda pass – var försiktig om betygen för axlar eller mage sjunker.
+Övningar märkta (B) stryks först vid tidsbrist; hoppade B-övningar är normalt och inget att kommentera.
 Du får: passets loggade set (vikt×reps@RIR), betyg (1–10, högre = bättre), kommentar, föregående pass och appens regelbaserade förslag för nästa pass.
 Regler:
 - Appens förslag är dubbel progression. Föreslå bara en justering (adjustments) när du har ett tydligt skäl att avvika – annars lämna listan tom.
@@ -56,7 +59,7 @@ export function buildPrompt(state: AppState, log: WorkoutLog): string {
       const t = targetFor(state, def);
       const kv = def.load === "bw" ? " (KV)" : "";
       lines.push(
-        `${def.name}${kv} [${def.id}] ${def.sets}×${def.repMin}–${def.repMax}${def.perSide ? "/sida" : ""} RIR${def.rir} steg ${fmtNum(def.increment)} | ${
+        `${def.name}${kv}${def.priority === "B" ? " (B)" : ""} [${def.id}] ${def.sets}×${def.repMin}–${def.repMax}${def.perSide ? "/sida" : ""} RIR${def.rir} steg ${fmtNum(def.increment)} | ${
           e ? fmtSets(e) : "ej loggad"
         } | ${t.weight == null ? "?" : fmtNum(t.weight)} kg × ${t.repLow}–${t.repHigh}`
       );
@@ -66,6 +69,8 @@ export function buildPrompt(state: AppState, log: WorkoutLog): string {
     lines.push(`Tid: ${log.cardio.minutes ?? "?"} min, ansträngning ${log.cardio.effort ?? "?"}/10. ${log.cardio.notes}`);
   }
   lines.push(`Betyg: ${fmtRatings(log) || "inga"}`);
+  const wk = bodyWeeks(state.body ?? []).find((w) => w.avgWeight != null);
+  if (wk) lines.push(`Kroppsvikt: veckosnitt ${fmtNum(wk.avgWeight!)} kg${wk.change != null ? ` (${wk.change > 0 ? "+" : ""}${fmtNum(wk.change)} mot förra veckan)` : ""}`);
   if (log.comment) lines.push(`Kommentar: ${log.comment}`);
 
   const prev = state.logs

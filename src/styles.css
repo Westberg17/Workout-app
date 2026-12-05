@@ -959,7 +959,7 @@ h3 {
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: rgba(13, 15, 18, 0.94);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -983,4 +983,125 @@ h3 {
 }
 .tab.on {
   color: var(--accent);
+}
+
+/* ---------- Program v3 ---------- */
+.b-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  vertical-align: 2px;
+}
+.plan-b .plan-name {
+  color: var(--muted);
+}
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.seg {
+  padding: 10px 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.seg.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mini-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border: 1px dashed var(--warn);
+}
+.mini-toggle.on {
+  border-style: solid;
+  background: rgba(255, 181, 71, 0.08);
+}
+
+.day-edit + .day-edit {
+  border-top: 1px solid var(--line);
+}
+.alt-row {
+  padding-top: 0;
+}
+
+.meal-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+}
+.meal-row + .meal-row {
+  border-top: 1px solid var(--line);
+}
+.meal-row p {
+  margin: 2px 0 0;
+}
+.meal-time {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.week-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 6px;
+  padding: 7px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.week-row + .week-row {
+  border-top: 1px solid var(--line);
+}
+.week-head {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.advice p {
+  margin: 0;
+}
+.advice-ok {
+  border-left: 3px solid var(--accent);
+}
+.advice-slow,
+.advice-fast {
+  border-left: 3px solid var(--warn);
+}
+.alt-add {
+  display: block;
+  margin: -4px 0 8px auto;
+  font-size: 13px;
+}
+.day-edit .field-row > span {
+  flex: 0 0 76px;
+}
+.day-edit .select {
+  flex: 1;
+  width: auto;
 }
