@@ -11,129 +11,130 @@ const ex = (
 
 const energy: RatingDef = { id: "energy", label: "Energi", min: 1, max: 10 };
 const feel: RatingDef = { id: "feel", label: "Passkänsla", min: 1, max: 10 };
-const back: RatingDef = { id: "back", label: "Ländrygg (10 = helt bra)", min: 1, max: 10 };
 const legs: RatingDef = { id: "legs", label: "Benens känsla", min: 1, max: 10 };
-const shoulders: RatingDef = { id: "shoulders", label: "Axlar", min: 1, max: 10 };
+const shoulders: RatingDef = { id: "shoulders", label: "Axlar (10 = helt bra)", min: 1, max: 10 };
+const stomach: RatingDef = { id: "stomach", label: "Mage (10 = helt bra)", min: 1, max: 10 };
 const fingers: RatingDef = { id: "fingers", label: "Fingrar/armbågar", min: 1, max: 10 };
 
+const B = { priority: "B" as const };
+const HEAVY = 150; // vila basövningar (s)
+const MID = 120;
+const ISO = 75;
+
 const upperWarmup = [
-  "5 min cykel eller roddmaskin",
-  "Band external rotations 1×15",
-  "Band pull-aparts 1×15",
-  "Scapular push-ups 1×10",
-  "Wall slides 1×8",
+  "5 min lätt cardio (cykel eller rodd)",
+  "Face pulls eller band pull-aparts 1–2×15 (axeln)",
+  "Öppen bok / thread the needle 1×8/sida",
+  "Wall slides 1×10",
+  "2–3 uppvärmningsset på första övningen",
 ];
 
-export const upperA: SessionDef = {
-  id: "upper-a",
-  name: "Överkropp A",
-  short: "Ö-A",
-  kind: "strength",
-  focus: "Lats, övre bröst & armar",
-  warmup: upperWarmup,
-  exercises: [
-    ex("lat-pulldown", "Latsdrag", 3, 8, 10, { note: "Full stretch i toppen, dra mot övre bröstet." }),
-    ex("incline-db-press", "Lutande hantelpress", 3, 8, 12, { increment: 2, note: "Djup stretch i botten." }),
-    ex("chest-supported-row", "Chest-supported row", 3, 10, 12, { note: "Om maskinen är dålig: kör enarms kabelrodd istället." }),
-    ex("lateral-raise", "Sidolyft (kabel eller hantlar)", 3, 12, 15, { rir: 1, increment: 1, note: "Kontrollerat, ingen sving." }),
-    ex("face-pull", "Face pulls", 2, 12, 15),
-    ex("incline-curl", "Lutande hantelcurl", 3, 10, 12, { increment: 1 }),
-    ex("skullcrusher", "Skullcrushers (EZ-stång)", 3, 8, 12, { note: "Sänk stången bakom huvudet för mer stretch." }),
-  ],
-  finisher: [],
-  ratings: [energy, feel, back, shoulders],
-};
+/* ---------- Pass 1–4 (program v3, dec 2026) ---------- */
 
-export const lowerA: SessionDef = {
-  id: "lower-a",
-  name: "Underkropp A",
-  short: "U-A",
+export const legs1: SessionDef = {
+  id: "legs",
+  name: "Pass 1 – Ben",
+  short: "Ben",
   kind: "strength",
-  focus: "Knäböj, framsida lår & armfinisher",
+  focus: "Knäböj, lår, vader & bål",
   warmup: [
     "5 min lugn cykel",
-    "Ankelmobilitet 1×10/sida",
-    "90/90 höftrotationer 1×10",
-    "Glute bridges 1×15",
+    "Knä mot vägg (fotled) 1×10/sida",
+    "90/90 höftrotationer 1×8/sida",
     "2–3 uppvärmningsset knäböj",
   ],
   exercises: [
-    ex("box-jump", "Boxhopp", 3, 3, 3, { load: "bw", fixed: true, rir: 3, note: "Maxhöjd, kliv ner. Pigg och snabb – inte trött." }),
-    ex("squat", "Knäböj", 3, 6, 8, { note: "Så djupt du kan med neutral rygg." }),
-    ex("lying-leg-curl", "Liggande lårcurl", 3, 10, 12),
-    ex("leg-extension", "Benspark", 3, 10, 15),
-    ex("step-up", "Step-ups", 2, 10, 12, { perSide: true, increment: 2 }),
-    ex("standing-calf", "Stående vadpress", 3, 10, 15, { note: "Paus 1–2 s i nedersta läget." }),
-    ex("tibialis", "Tibialis raises", 2, 15, 20, { load: "bw", increment: 2.5, note: "Superset med Pallof press." }),
-    ex("pallof", "Pallof press", 2, 10, 12, { perSide: true, increment: 1.25 }),
-    ex("db-curl", "Armfinisher: Hantelcurl", 2, 10, 12, { increment: 1, note: "Superset med overhead triceps – ingen vila emellan." }),
-    ex("overhead-triceps", "Armfinisher: Triceps overhead (kabel)", 2, 10, 15),
+    ex("squat", "Knäböj", 3, 6, 10, { rest: HEAVY, note: "Så djupt du kan med neutral rygg." }),
+    ex("leg-curl", "Sittande lårcurl", 4, 8, 12, { rir: 1, rest: 90, note: "Sittande – inte liggande (magen)." }),
+    ex("leg-extension", "Benspark", 3, 10, 15, { rir: 1, rest: 90 }),
+    ex("step-up", "Step-ups", 3, 8, 10, { ...B, perSide: true, increment: 2, rest: 90, note: "Vikt per hand." }),
+    ex("standing-calf", "Stående vadpress", 3, 10, 15, { ...B, rir: 1, rest: 60, note: "Superset med tibialis + Pallof. Paus 1–2 s i botten." }),
+    ex("tibialis", "Tibialis raises", 2, 15, 20, { ...B, load: "bw", rir: 1, rest: 30, note: "Vid 25+ reps: lägg på vikt eller sänk långsammare." }),
+    ex("pallof", "Pallof press", 2, 10, 12, { ...B, perSide: true, increment: 1.25, rest: 60 }),
   ],
   finisher: [],
-  ratings: [energy, feel, back, legs],
+  ratings: [energy, feel, legs, stomach],
 };
 
-export const upperB: SessionDef = {
-  id: "upper-b",
-  name: "Överkropp B",
-  short: "Ö-B",
+export const press2: SessionDef = {
+  id: "press",
+  name: "Pass 2 – Press",
+  short: "Press",
   kind: "strength",
-  focus: "Bröst, axlar & armar",
-  warmup: [...upperWarmup, "Thoracic rotations 1×8/sida"],
+  focus: "Bröst, axlar & triceps",
+  warmup: upperWarmup,
   exercises: [
-    ex("machine-chest-press", "Bröstpress i maskin", 3, 8, 12),
-    ex("cable-fly", "Kabelflyes, stående", 3, 12, 15, { note: "Låt armarna gå bakåt till full stretch." }),
-    ex("cable-row-single", "Enarms kabelrodd, sittande", 2, 10, 12, { perSide: true }),
-    ex("shoulder-press", "Axelpress (maskin eller hantlar)", 2, 8, 12),
-    ex("cable-lateral-behind", "Kabelsidolyft bakom kroppen", 3, 12, 15, { rir: 1, increment: 1.25, perSide: true }),
-    ex("y-raise", "Y-raise i kabel (nedre trapezius)", 2, 12, 15, { increment: 1.25, note: "Lätt vikt, armarna i ett Y, skulderbladen ner och bak." }),
-    ex("triceps-pushdown", "Rope triceps pushdown", 3, 10, 12),
-    ex("hammer-curl", "Hammercurl", 3, 10, 12, { increment: 1 }),
-    ex("reverse-curl", "Omvänd curl", 2, 12, 15, { increment: 1, note: "Bra för armbågarna vid klättring." }),
+    ex("incline-db-press", "Lutande hantelpress", 4, 6, 10, { increment: 2, rest: HEAVY, note: "Djup stretch i botten." }),
+    ex("shoulder-press", "Axelpress hantlar (eller stående militärpress)", 3, 6, 10, { increment: 2, rest: HEAVY }),
+    ex("cable-fly", "Kabelflyes", 3, 10, 15, { rir: 1, rest: 45, note: "Superset med sidolyft." }),
+    ex("lateral-raise", "Sidolyft (kabel eller hantlar)", 3, 12, 20, { rir: 1, increment: 1, rest: ISO, note: "Kontrollerat, ingen sving." }),
+    ex("skullcrusher", "Skullcrushers", 3, 8, 12, { ...B, rir: 1, rest: 90 }),
+    ex("rope-pushdown-twist", "Rope pushdown med twist", 2, 10, 15, { ...B, rir: 1, rest: 60 }),
+  ],
+  finisher: ["Valfritt: 20–30 min lugn kondition (lutande gång, cykel eller rodd)"],
+  ratings: [energy, feel, shoulders, stomach],
+};
+
+export const pull3: SessionDef = {
+  id: "pull",
+  name: "Pass 3 – Drag",
+  short: "Drag",
+  kind: "strength",
+  focus: "Rygg, biceps & baksida axel",
+  warmup: upperWarmup,
+  exercises: [
+    ex("lat-pulldown", "Latsdrag", 4, 6, 10, { rest: HEAVY, note: "Full stretch i toppen, dra mot övre bröstet." }),
+    ex("chest-supported-row", "Chest-supported row", 3, 8, 12, { rest: MID }),
+    ex("face-pull", "Face pulls", 3, 12, 20, { rir: 1, rest: 60 }),
+    ex("hammer-curl", "Hammercurl", 3, 8, 12, { rir: 1, increment: 2, rest: ISO }),
+    ex("db-curl", "Hantelcurl", 2, 8, 12, { ...B, rir: 1, increment: 2, rest: 60 }),
+    ex("reverse-curl", "Omvänd curl", 2, 10, 15, { ...B, rir: 1, increment: 1, rest: 60, note: "Bra för armbågarna vid klättring." }),
+  ],
+  finisher: ["Valfritt: 20–30 min lugn kondition (lutande gång, cykel eller rodd)"],
+  ratings: [energy, feel, shoulders, stomach],
+};
+
+export const upper4: SessionDef = {
+  id: "upper",
+  name: "Pass 4 – Överkropp",
+  short: "Ö",
+  kind: "strength",
+  focus: "Blandat, lite lättare & högre reps",
+  warmup: upperWarmup,
+  exercises: [
+    ex("incline-db-press-light", "Lutande hantelpress (lättare)", 3, 10, 12, { increment: 2, rest: MID }),
+    ex("lat-pulldown-neutral", "Latsdrag, smalt/neutralt grepp", 3, 10, 12, { rest: MID }),
+    ex("lateral-raise", "Sidolyft (kabel eller hantlar)", 3, 12, 20, { rir: 1, increment: 1, rest: 45, note: "Superset med face pulls." }),
+    ex("face-pull", "Face pulls", 2, 12, 20, { rir: 1, rest: ISO }),
+    ex("triceps-pushdown", "Triceps pushdown", 3, 10, 15, { ...B, rir: 1, rest: 45, note: "Superset med hantelcurl." }),
+    ex("db-curl", "Hantelcurl", 3, 8, 12, { ...B, rir: 1, increment: 2, rest: ISO }),
+    ex("cable-fly", "Kabelflyes", 2, 10, 15, { ...B, rir: 1, rest: 60 }),
   ],
   finisher: [],
-  ratings: [energy, feel, back, shoulders],
+  ratings: [energy, feel, shoulders, stomach],
 };
 
-export const lowerB: SessionDef = {
-  id: "lower-b",
-  name: "Underkropp B + kondition",
-  short: "U-B",
-  kind: "strength",
-  focus: "Höft, baksida lår, mage & kondition",
-  warmup: [
-    "5 min cykel",
-    "World's greatest stretch 1×5/sida",
-    "90/90 höftrotationer 1×10",
-    "Glute bridges 1×15",
-    "2 lätta uppvärmningsset trap bar",
-  ],
-  exercises: [
-    ex("trap-bar-deadlift", "Marklyft med trap bar (högt grepp)", 3, 5, 8, { increment: 5, note: "Avbryt direkt om ländryggen känns som med RDL." }),
-    ex("leg-curl", "Sittande lårcurl", 3, 10, 12, { note: "Kör den på Nordic." }),
-    ex("walking-lunge", "Gående utfallssteg", 2, 10, 12, { perSide: true, increment: 2 }),
-    ex("abductor", "Abduktormaskin", 2, 12, 15, { increment: 5 }),
-    ex("adductor", "Adduktormaskin", 2, 12, 15, { increment: 5 }),
-    ex("seated-calf", "Sittande vadpress", 2, 12, 20),
-    ex("cable-crunch", "Kabelcrunch", 3, 10, 15, { note: "Runda ryggen, dra armbågarna mot knäna." }),
-  ],
-  finisher: ["Kondition 20 min: 4×4 min hårt / 3 min lugnt, eller 8×20 s backsprint"],
-  ratings: [energy, feel, back, legs],
+export const ptClass: SessionDef = {
+  id: "pt-group",
+  name: "PT – small group",
+  short: "PT",
+  kind: "class",
+  focus: "Jobbets gruppass: kondition, styrka & rörlighet",
+  warmup: [],
+  exercises: [],
+  finisher: ["Ersätter Pass 4 den här veckan. Orkar du kan Pass 4 köras på lördag istället."],
+  ratings: [energy, feel, stomach],
 };
 
 export const cardio: SessionDef = {
   id: "cardio",
-  name: "Kondition",
+  name: "Lugn kondition",
   short: "Kond",
   kind: "cardio",
-  focus: "Intervaller eller lugn distans",
-  warmup: ["5–10 min lugn uppvärmning"],
+  focus: "20–30 min inomhus, du ska kunna prata",
+  warmup: [],
   exercises: [],
-  finisher: [
-    "Alt. 1: 4×4 min hårt (~85–95 % av maxpuls) med 3 min lugnt mellan",
-    "Alt. 2: 30–45 min lugnt, du ska kunna prata",
-    "5 min nedvarvning",
-  ],
+  finisher: ["Lutande gång på löpband, cykel eller roddmaskin", "20–30 min i pratbart tempo", "Gärna direkt efter pass 2 eller 3"],
   ratings: [energy, feel],
 };
 
@@ -142,7 +143,7 @@ export const climb: SessionDef = {
   name: "Klättring",
   short: "Klätt",
   kind: "climb",
-  focus: "Teknik, styrka & grepp",
+  focus: "Rutter med kompis – räknas som dragpass",
   warmup: ["10 min lätta leder/problem", "Fingrar: gradvis belastning", "Axlar: band pull-aparts 1×15"],
   exercises: [],
   finisher: ["Antagonist: 2×15 armhävningar", "Underarmsstretch 1 min"],
@@ -151,43 +152,69 @@ export const climb: SessionDef = {
 
 export const mobility: SessionDef = {
   id: "mobility",
-  name: "Vila & rörlighet",
-  short: "Vila",
+  name: "Rörlighet",
+  short: "Rörl",
   kind: "mobility",
-  focus: "Hela kroppen på ~15 min, lugnt tempo",
+  focus: "Ca 25 min, lugnt tempo – stretcha till dragkänsla, inte smärta",
   warmup: [],
   exercises: [],
   finisher: [
-    "Katt–ko 1×8 (rygg, mjukt)",
-    "World's greatest stretch 1×4/sida (höft, ljumske, bröstrygg)",
-    "90/90 höftrotationer 1×8/sida",
-    "Couch stretch 1×45 s/sida (höftböjare, framsida lår)",
-    "Hamstringsstretch liggande med band 1×45 s/sida",
-    "Djup knäböjshållning 2×30 s (fotled, höft)",
-    "Vadstretch mot vägg 1×30 s/sida",
-    "Thread the needle 1×6/sida (bröstrygg)",
-    "Bröststretch i dörrkarm 1×30 s/sida",
-    "Häng från stång 2×20–30 s (axlar, avlastar ryggen)",
-    "Fingerextension med gummiband 2×20 (klättring)",
-    "Underarm & handled 1×30 s/sida (klättring)",
+    "Katt–ko 10 långsamma reps",
+    "Sittande höftstretch (nära 90/90) 60–90 s/sida",
+    "Knä mot vägg (fotled) 2×10/sida",
+    "Djup squat-hold 2–3×45–60 s (lätt kettlebell som motvikt)",
+    "Höftböjarstretch halvknästående 45–60 s/sida – spänn rumpan",
+    "Öppen bok / thread the needle 8–10/sida",
+    "Wall slides 2×10",
+    "Bröststretch i dörrkarm 2×30–45 s/sida",
+    "Nedåtgående hund 3×5 andetag – byt mot nästa om magen protesterar",
+    "Liggande baksida lår med band 45 s/sida",
+    "Kobran 3×5 andetag – låt nacken följa ryggen",
   ],
   ratings: [],
 };
 
 /** Höj när standardprogrammet ändras – appen byter då program men behåller loggar och mål. */
-export const PROGRAM_VERSION = 2;
+export const PROGRAM_VERSION = 3;
 
 export const defaultProgram: Program = {
-  sessions: [upperA, lowerA, upperB, lowerB, climb, cardio, mobility],
+  sessions: [legs1, press2, pull3, upper4, ptClass, climb, mobility, cardio],
   schedule: {
-    1: "upper-a", // måndag
-    2: "lower-a", // tisdag
-    3: "mobility", // onsdag
-    4: "climb", // torsdag
-    5: "upper-b", // fredag
-    6: "lower-b", // lördag
-    0: "mobility", // söndag
+    1: "legs", // måndag
+    2: "press", // tisdag
+    3: "upper", // onsdag – eller PT
+    4: null, // torsdag – vila
+    5: "pull", // fredag
+    6: "mobility", // lördag
+    0: "climb", // söndag
   },
+  alternatives: {
+    3: ["pt-group"],
+  },
+};
+
+/**
+ * Startvikter (dec 2026, ca 2 RIR). Används bara för övningar som saknar mål i appen –
+ * vikter som redan räknats fram från dina loggar behålls.
+ */
+export const startWeights: Record<string, number> = {
+  squat: 100,
+  "leg-curl": 50,
+  "leg-extension": 80,
+  "step-up": 8,
+  "standing-calf": 60,
+  tibialis: 0,
+  pallof: 10,
+  "incline-db-press": 35,
+  "lateral-raise": 8,
+  skullcrusher: 25,
+  "lat-pulldown": 80,
+  "chest-supported-row": 65,
+  "face-pull": 20,
+  "hammer-curl": 12,
+  "db-curl": 12,
+  "incline-db-press-light": 32,
+  "lat-pulldown-neutral": 70,
 };
 
 /* ---------- Importerade loggar (från dina ChatGPT-anteckningar) ---------- */

@@ -1,4 +1,4 @@
-export type SessionKind = "strength" | "cardio" | "climb" | "mobility";
+export type SessionKind = "strength" | "cardio" | "climb" | "mobility" | "class";
 
 export interface ExerciseDef {
   id: string;
@@ -16,6 +16,10 @@ export interface ExerciseDef {
   perSide?: boolean;
   /** Ingen automatisk progression (t.ex. hopp) */
   fixed?: boolean;
+  /** "A" = stryks aldrig, "B" = stryks först vid tidsbrist (minipass). Standard: A. */
+  priority?: "A" | "B";
+  /** Vila i sekunder efter ett set. Standard: inställningen i appen. */
+  rest?: number;
   note?: string;
 }
 
@@ -45,6 +49,17 @@ export type Schedule = Record<number, string | null>;
 export interface Program {
   sessions: SessionDef[];
   schedule: Schedule;
+  /** Pass som kan väljas istället för det schemalagda, per veckodag (t.ex. PT-pass på onsdagar). */
+  alternatives?: Record<number, string[]>;
+}
+
+/** Morgonvikt och midjemått. */
+export interface BodyEntry {
+  date: string; // YYYY-MM-DD
+  weight: number | null;
+  waist: number | null;
+  /** Avbockade kostvanor den dagen (id:n från nutrition.ts) */
+  habits?: string[];
 }
 
 export interface SetLog {
@@ -133,4 +148,6 @@ export interface AppState {
   targets: Record<string, Target>;
   active: WorkoutLog | null;
   settings: Settings;
+  /** Vikt- och midjelogg */
+  body?: BodyEntry[];
 }

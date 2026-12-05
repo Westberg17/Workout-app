@@ -6,10 +6,11 @@ import { Stepper } from "./ui";
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 const DAY = ["Söndag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag"];
-const KIND = { strength: "Styrka", cardio: "Kondition", climb: "Klättring", mobility: "Rörlighet" } as const;
+const KIND = { strength: "Styrka", cardio: "Kondition", climb: "Klättring", mobility: "Rörlighet", class: "Gruppass" } as const;
 
 export function ProgramEditor({ state, setState }: { state: AppState; setState: (f: (s: AppState) => AppState) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [altOpen, setAltOpen] = useState<number | null>(null);
   const session = state.program.sessions.find((s) => s.id === editing);
 
   const saveSession = (s: SessionDef) =>
@@ -27,7 +28,10 @@ export function ProgramEditor({ state, setState }: { state: AppState; setState: 
           setState((st) => {
             const schedule = { ...st.program.schedule };
             for (const k of Object.keys(schedule)) if (schedule[+k] === session.id) schedule[+k] = null;
-            return { ...st, program: { sessions: st.program.sessions.filter((x) => x.id !== session.id), schedule } };
+            const alternatives = Object.fromEntries(
+              Object.entries(st.program.alternatives ?? {}).map(([k, ids]) => [k, ids.filter((id) => id !== session.id)])
+            );
+            return { ...st, program: { sessions: st.program.sessions.filter((x) => x.id !== session.id), schedule, alternatives } };
           });
           setEditing(null);
         }}
@@ -46,22 +50,53 @@ export function ProgramEditor({ state, setState }: { state: AppState; setState: 
         <h2 className="section-title">Veckoschema</h2>
         <div className="card">
           {ORDER.map((d) => (
-            <div key={d} className="field-row">
-              <span>{DAY[d]}</span>
-              <select
-                className="select"
-                value={state.program.schedule[d] ?? ""}
-                onChange={(e) =>
-                  setState((st) => ({ ...st, program: { ...st.program, schedule: { ...st.program.schedule, [d]: e.target.value || null } } }))
-                }
-              >
-                <option value="">Ledigt</option>
-                {state.program.sessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+            <div key={d} className="day-edit">
+              <div className="field-row">
+                <span>{DAY[d]}</span>
+                <select
+                  className="select"
+                  value={state.program.schedule[d] ?? ""}
+                  onChange={(e) =>
+                    setState((st) => ({ ...st, program: { ...st.program, schedule: { ...st.program.schedule, [d]: e.target.value || null } } }))
+                  }
+                >
+                  <option value="">Vila</option>
+                  {state.program.sessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {state.program.schedule[d] && !state.program.alternatives?.[d]?.length && altOpen !== d && (
+                <button className="link-btn alt-add" onClick={() => setAltOpen(d)}>
+                  + valbart alternativ
+                </button>
+              )}
+              {state.program.schedule[d] && (!!state.program.alternatives?.[d]?.length || altOpen === d) && (
+                <div className="field-row alt-row">
+                  <span className="muted small">eller</span>
+                  <select
+                    className="select"
+                    value={state.program.alternatives?.[d]?.[0] ?? ""}
+                    onChange={(e) =>
+                      setState((st) => ({
+                        ...st,
+                        program: { ...st.program, alternatives: { ...st.program.alternatives, [d]: e.target.value ? [e.target.value] : [] } },
+                      }))
+                    }
+                  >
+                    <option value="">Inget alternativ</option>
+                    {state.program.sessions
+                      .filter((s) => s.id !== state.program.schedule[d])
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -82,7 +117,7 @@ export function ProgramEditor({ state, setState }: { state: AppState; setState: 
           ))}
         </div>
         <div className="pill-row">
-          {(["strength", "cardio", "climb", "mobility"] as const).map((k) => (
+          {(["strength", "cardio", "climb", "mobility", "class"] as const).map((k) => (
             <button
               key={k}
               className="pill"
@@ -179,7 +214,7 @@ function SessionEditor({
                     {i + 1}. {e.name}
                   </span>
                   <span className="muted small">
-                    {e.sets}×{e.repMin}–{e.repMax}
+                    {e.priority === "B" && <span className="b-tag">B</span>} {e.sets}×{e.repMin}–{e.repMax}
                   </span>
                 </button>
                 {open === e.id && (
@@ -192,6 +227,7 @@ function SessionEditor({
                       <NumField label="Reps min" value={e.repMin} step={1} onChange={(v) => setEx(i, { ...e, repMin: Math.max(1, v) })} />
                       <NumField label="Reps max" value={e.repMax} step={1} onChange={(v) => setEx(i, { ...e, repMax: Math.max(e.repMin, v) })} />
                       <NumField label="Viktsteg (kg)" value={e.increment} step={0.5} onChange={(v) => setEx(i, { ...e, increment: Math.max(0.5, v) })} />
+                      <NumField label="Vila (s)" value={e.rest ?? 0} step={15} onChange={(v) => setEx(i, { ...e, rest: v > 0 ? v : undefined })} />
                       <NumField
                         label="Vikt nästa pass"
                         value={t.weight ?? 0}
@@ -205,6 +241,12 @@ function SessionEditor({
                       </button>
                       <button className={`chip ${e.perSide ? "on" : ""}`} onClick={() => setEx(i, { ...e, perSide: !e.perSide })}>
                         Per sida
+                      </button>
+                      <button
+                        className={`chip ${e.priority === "B" ? "on" : ""}`}
+                        onClick={() => setEx(i, { ...e, priority: e.priority === "B" ? "A" : "B" })}
+                      >
+                        B-övning
                       </button>
                     </div>
                     <label className="label">Notering</label>

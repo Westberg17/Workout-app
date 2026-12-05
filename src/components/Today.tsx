@@ -1,5 +1,6 @@
 import { fmtWeight } from "../progression";
-import { findSession, localDate, targetFor } from "../store";
+import { useState } from "react";
+import { localDate, sessionsForDay, targetFor } from "../store";
 import type { AppState, SessionDef } from "../types";
 import { Checklist } from "./ui";
 
@@ -30,17 +31,23 @@ export function Today({ state, onStart, onResume }: Props) {
   const week = weekDates(now);
   const weekKeys = week.map((d) => localDate(d));
   const doneThisWeek = state.logs.filter((l) => !l.imported && weekKeys.includes(l.date));
-  const todaySession = findSession(state, state.program.schedule[now.getDay()]);
+  const choices = sessionsForDay(state, now.getDay());
   const doneToday = doneThisWeek.filter((l) => l.date === todayKey);
+  const [picked, setPicked] = useState<string | null>(null);
+  const todaySession =
+    choices.find((s) => s.id === picked) ?? choices.find((s) => doneToday.some((l) => l.sessionId === s.id)) ?? choices[0];
 
-  // Pass som var schemalagda tidigare i veckan men inte körts (schemat "rullar")
+  // Pass som var schemalagda tidigare i veckan men inte körts (schemat "rullar").
+  // Ett alternativ (t.ex. PT istället för Överkropp) räknas som att dagens pass är gjort.
   const missed = week
     .filter((d) => localDate(d) < todayKey)
-    .map((d) => findSession(state, state.program.schedule[d.getDay()]))
-    .filter((s): s is SessionDef => !!s && s.kind !== "mobility")
-    .filter((s) => !doneThisWeek.some((l) => l.sessionId === s.id));
+    .map((d) => sessionsForDay(state, d.getDay()))
+    .filter((opts) => opts.length > 0 && !opts.some((s) => doneThisWeek.some((l) => l.sessionId === s.id)))
+    .map((opts) => opts[0])
+    .filter((s) => s.kind !== "mobility" && s.kind !== "class")
+    .filter((s, i, arr) => arr.indexOf(s) === i);
 
-  const others = state.program.sessions.filter((s) => s.id !== todaySession?.id && !missed.some((m) => m.id === s.id));
+  const others = state.program.sessions.filter((s) => !choices.includes(s) && !missed.some((m) => m.id === s.id));
 
   return (
     <div className="screen">
@@ -48,19 +55,19 @@ export function Today({ state, onStart, onResume }: Props) {
         <span className="eyebrow">
           {DAYS_LONG[now.getDay()]} {now.getDate()} {now.toLocaleDateString("sv-SE", { month: "long" })}
         </span>
-        <h1>{todaySession ? (todaySession.kind === "mobility" ? "Vilodag" : "Dagens pass") : "Fri dag"}</h1>
+        <h1>{todaySession ? (todaySession.kind === "mobility" ? "Rörlighetsdag" : "Dagens pass") : "Vilodag"}</h1>
       </header>
 
       <div className="week">
         {week.map((d) => {
           const key = localDate(d);
-          const s = findSession(state, state.program.schedule[d.getDay()]);
+          const opts = sessionsForDay(state, d.getDay());
           const done = doneThisWeek.some((l) => l.date === key);
           return (
             <div key={key} className={`day ${key === todayKey ? "today" : ""} ${done ? "done" : ""} ${key < todayKey ? "past" : ""}`}>
               <span className="day-name">{DAYS[d.getDay()]}</span>
               <span className="day-dot" />
-              <span className="day-sess">{s?.short ?? "–"}</span>
+              <span className="day-sess">{opts.length ? opts.map((o) => o.short).join("/") : "Vila"}</span>
             </div>
           );
         })}
@@ -81,7 +88,24 @@ export function Today({ state, onStart, onResume }: Props) {
         </div>
       )}
 
+      {choices.length > 1 && (
+        <div className="segmented" role="tablist">
+          {choices.map((s) => (
+            <button key={s.id} role="tab" className={`seg ${s === todaySession ? "on" : ""}`} onClick={() => setPicked(s.id)}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {todaySession && <SessionHero state={state} session={todaySession} onStart={onStart} disabled={!!state.active} />}
+
+      {!todaySession && (
+        <div className="card">
+          <span className="eyebrow">Vila</span>
+          <p className="small">Ingen träning idag. En promenad räknas – sikta på ca 8 000 steg.</p>
+        </div>
+      )}
 
       {missed.length > 0 && (
         <section>
@@ -121,13 +145,16 @@ function SessionHero({ state, session, onStart, disabled }: { state: AppState; s
           {session.exercises.map((def) => {
             const t = targetFor(state, def);
             return (
-              <li key={def.id}>
-                <span className="plan-name">{def.name}</span>
+              <li key={def.id} className={def.priority === "B" ? "plan-b" : ""}>
+                <span className="plan-name">
+                  {def.priority === "B" && <span className="b-tag">B</span>}
+                  {def.name}
+                </span>
                 <span className="plan-target">
                   {t.weight == null && def.load === "kg" ? "hitta vikt" : fmtWeight(t.weight, def.load)}
                   <span className="muted">
                     {" "}
-                    · {t.sets}×{t.repLow === t.repHigh ? t.repLow : `${t.repLow}–${t.repHigh}`}
+                    · {def.sets}×{t.repLow === t.repHigh ? t.repLow : `${t.repLow}–${t.repHigh}`}
                   </span>
                   {t.trend === "up" && <span className="up-arrow"> ↑</span>}
                   {t.trend === "down" && <span className="down-arrow"> ↓</span>}
@@ -139,7 +166,11 @@ function SessionHero({ state, session, onStart, disabled }: { state: AppState; s
       )}
 
       {session.kind === "mobility" && <Checklist items={session.finisher} done={session.finisher.map(() => false)} onToggle={() => onStart(session)} />}
-      {(session.kind === "cardio" || session.kind === "climb") && (
+      {session.exercises.some((e) => e.priority === "B") && (
+        <p className="muted small">B = stryks först vid tidsbrist. Minipass = bara övningarna utan B (ca 35–40 min).</p>
+      )}
+
+      {(session.kind === "cardio" || session.kind === "climb" || session.kind === "class") && (
         <ul className="bullets">
           {session.finisher.map((f, i) => (
             <li key={i}>{f}</li>
@@ -148,7 +179,7 @@ function SessionHero({ state, session, onStart, disabled }: { state: AppState; s
       )}
 
       <button className="btn btn-primary btn-block" disabled={disabled} onClick={() => onStart(session)}>
-        {session.kind === "mobility" ? "Starta rörlighetspass" : "Starta pass"}
+        {session.kind === "mobility" ? "Starta rörlighetspass" : session.kind === "class" ? "Logga PT-passet" : "Starta pass"}
       </button>
     </section>
   );

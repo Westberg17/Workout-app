@@ -38,6 +38,8 @@ export function Workout({ state, log, onChange, onFinish, onCancel }: Props) {
   const doneSets = log.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
   const totalSets = log.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sets.length), 0);
   const warmDone = log.warmupDone.filter(Boolean).length;
+  const bDefs = session.exercises.filter((d) => d.priority === "B");
+  const miniOn = bDefs.length > 0 && bDefs.every((d) => log.exercises.find((e) => e.exerciseId === d.id)?.skipped);
 
   return (
     <div className="screen workout">
@@ -59,6 +61,24 @@ export function Workout({ state, log, onChange, onFinish, onCancel }: Props) {
             {doneSets}/{totalSets} set
           </span>
         </div>
+      )}
+
+      {bDefs.length > 0 && (
+        <button
+          className={`card mini-toggle ${miniOn ? "on" : ""}`}
+          onClick={() => {
+            const ids = new Set(bDefs.map((d) => d.id));
+            onChange({
+              ...log,
+              exercises: log.exercises.map((e) =>
+                ids.has(e.exerciseId) && !e.sets.some((s) => s.done) ? { ...e, skipped: !miniOn } : e
+              ),
+            });
+          }}
+        >
+          <span className="eyebrow">{miniOn ? "Minipass på" : "Ont om tid?"}</span>
+          <strong>{miniOn ? "Ångra – kör hela passet" : `Kör minipass – hoppa över ${bDefs.length} B-övningar`}</strong>
+        </button>
       )}
 
       {session.warmup.length > 0 && (
@@ -94,14 +114,14 @@ export function Workout({ state, log, onChange, onFinish, onCancel }: Props) {
             state={state}
             ex={log.exercises[idx]}
             onChange={(ex) => updateEx(idx, ex)}
-            onSetDone={() => setRestEnd(Date.now() + state.settings.restSeconds * 1000)}
+            onSetDone={() => setRestEnd(Date.now() + (def.rest ?? state.settings.restSeconds) * 1000)}
           />
         );
       })}
 
       {log.cardio && (
         <section className="card">
-          <h3 className="card-title">{session.kind === "climb" ? "Klättring" : "Kondition"}</h3>
+          <h3 className="card-title">{session.kind === "climb" ? "Klättring" : session.kind === "class" ? "Gruppass" : "Kondition"}</h3>
           <div className="field-row">
             <span>Tid</span>
             <Stepper
@@ -120,7 +140,13 @@ export function Workout({ state, log, onChange, onFinish, onCancel }: Props) {
           />
           <textarea
             className="textarea"
-            placeholder={session.kind === "climb" ? "Vad klättrade du? Svåraste grad, typ av pass…" : "Typ av pass, puls, distans…"}
+            placeholder={
+              session.kind === "climb"
+                ? "Vad klättrade du? Svåraste grad, typ av pass…"
+                : session.kind === "class"
+                  ? "Vad körde ni? Styrka, kondition, rörlighet…"
+                  : "Typ av pass, puls, distans…"
+            }
             value={log.cardio.notes}
             onChange={(e) => onChange({ ...log, cardio: { ...log.cardio!, notes: e.target.value } })}
           />
@@ -201,7 +227,10 @@ function ExerciseCard({
       <div className="ex-head">
         <span className="ex-num">{n}</span>
         <div className="ex-name">
-          <h3>{def.name}</h3>
+          <h3>
+            {def.priority === "B" && <span className="b-tag">B</span>}
+            {def.name}
+          </h3>
           {def.note && <p className="muted small">{def.note}</p>}
         </div>
       </div>
@@ -214,7 +243,8 @@ function ExerciseCard({
             {def.perSide ? "/sida" : ""}
           </strong>
           <span className="muted small">
-            {t.sets} set · RIR {t.rir}
+            {def.sets} set · RIR {def.rir}
+            {def.rest ? ` · vila ${fmtRest(def.rest)}` : ""}
           </span>
         </div>
         {last && (
@@ -372,4 +402,11 @@ function RestTimer({ end, onDone, onAdd }: { end: number; onDone: () => void; on
       </button>
     </div>
   );
+}
+
+function fmtRest(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  if (m === 0) return `${s} s`;
+  return s ? `${m}:${String(s).padStart(2, "0")} min` : `${m} min`;
 }
